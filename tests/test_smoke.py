@@ -15,4 +15,6 @@ def test_foundation_renders_without_credentials(monkeypatch):
     assert not app.exception
     assert app.title[0].value == "MiniMind"
     assert app.subheader[0].value == "Agentic Intelligence Workspace"
-    assert "agent has not yet been implemented" in app.info[0].value
+    assert "agent and local tools are not yet implemented" in app.info[0].value
+    assert "Gemini credentials or model missing" in app.warning[0].value
+    assert app.button[0].disabled
