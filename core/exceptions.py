@@ -1,0 +1,33 @@
+"""Safe application errors; provider payloads are never passed to the UI."""
+
+
+class MiniMindError(Exception):
+    """Base application error."""
+
+
+class ConfigurationError(MiniMindError):
+    """Invalid or incomplete configuration."""
+
+
+class LLMError(MiniMindError):
+    """A Gemini request failed."""
+
+
+class LLMAuthenticationError(LLMError):
+    """Credentials or permissions were rejected."""
+
+
+class LLMRateLimitError(LLMError):
+    """The provider rejected the request due to quota or rate limits."""
+
+
+class LLMTimeoutError(LLMError):
+    """The provider request timed out."""
+
+
+class LLMResponseError(LLMError):
+    """The provider returned no usable response."""
+
+
+class LLMServiceError(LLMError):
+    """The provider could not complete the request."""
