@@ -4,7 +4,7 @@ MiniMind is an educational single-agent AI assistant project. Its Gemini integra
 
 ## Current status
 
-Phase 2 adds validated configuration, a centralized system prompt, a reusable Gemini GenerateContent client, normalized text and structured function requests, safe error handling, and a minimal Streamlit preview. The app starts without credentials and sends no request until a configured user presses **Send to Gemini**. Actual tools, their execution, the agent loop, chat history, and execution trace remain planned. Live Gemini communication has not been verified by the offline suite.
+Phase 3 adds three executable local tools, strict typed inputs, an immutable registry, a dispatcher, and a manual tool preview. The Phase 2 single-request Gemini preview is preserved. The app starts without credentials and sends no Gemini request until a configured user presses **Send to Gemini**. Agent orchestration, conversation memory, and full execution traces remain planned. Offline tests do not verify live model behavior.
 
 ## Objectives and roadmap
 
@@ -19,11 +19,11 @@ The initial Windows Python 3.13.7 environment resolved `google-genai` 1.75.0, `s
 ```text
 MiniMind/
 ├── agent/             # Gemini client, response contracts and system prompt
-├── tools/             # Future approved local tools
+├── tools/             # Schemas, calculator, search, reports, registry, dispatcher
 ├── core/              # Validated settings and safe error types
 ├── observability/     # Future trace and metrics
-├── ui/                # Future interactive interface
-├── data/              # Future fictional local catalog
+├── ui/                # Manual tool preview
+├── data/              # Fictional five-product local catalog
 ├── tests/             # Offline tests and opt-in live probes
 ├── docs/              # Five planning documents
 ├── .streamlit/         # Native dark theme
@@ -81,7 +81,37 @@ Remove-Item Env:MINIMIND_RUN_LIVE_TESTS
 
 The second probe declares a test-only calculator and checks whether Gemini requests it; it does not execute the function. Model choice can affect natural tool selection. No specific response text is guaranteed.
 
-Submitted prompts leave the local machine for Gemini and may incur provider costs. Do not put sensitive information into prompts, screenshots, logs, or reports. The planned catalog is fictional. See the official [Gemini API](https://ai.google.dev/gemini-api/docs), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), and [Python SDK](https://googleapis.github.io/python-genai/) documentation. Next is Phase 3: calculator, local catalog search, Markdown report generation, and an allowlisted tool registry.
+Submitted prompts leave the local machine for Gemini and may incur provider costs. Do not put sensitive information into prompts, screenshots, logs, or reports. See the official [Gemini API](https://ai.google.dev/gemini-api/docs), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), and [Python SDK](https://googleapis.github.io/python-genai/) documentation.
+
+## Phase 3 tools
+
+`FunctionCallRequest` → immutable `ToolRegistry` → strict Pydantic validation → approved handler → `ToolResult`. The dispatcher executes exactly one request, measures duration with a monotonic clock, and returns `{ok, data, error, tool_name, call_id, execution_time_ms}`. Unknown tools and unexpected input fields are rejected. Gemini declarations use the same Pydantic JSON schemas as runtime validation; SDK automatic execution stays disabled.
+
+| Tool | Inputs and behavior | Output |
+|---|---|---|
+| `calculator` | `operation`, `values`: sum, average, min, max accept 1–100 operands; add, subtract, multiply and divide require exactly two | `data.value` |
+| `search_knowledge` | query across ID/name/category; exact normalized category; min/max price; in-stock filter; sort by name, price_lkr or stock; asc/desc; limit 1–20; filters use AND | Products, counts, fixed source, version, LKR currency and fictional flag |
+| `generate_report` | Title, summary, findings, optional string lists for calculations, sources and recommendations | Fixed `minimind_report.md`, Markdown, MIME and actual UTF-8 byte size |
+
+Calculator operands must be finite JSON numbers within ±1e12; booleans and numeric strings are rejected. Decimal arithmetic uses 28 significant digits and results are bounded to ±1e24. Integral results serialize as integers; others serialize as decimal strings. `percent_of([percent, amount])` and `percentage([base, percent])` calculate percentages; `percentage_change([original, new])` returns `(new-original)/original*100`. A zero denominator or original value returns a controlled failure.
+
+The fictional catalog (version 1.0.0, currency LKR) preserves the planning contract: a JSON array of five records with `id`, `name`, `category`, `price_lkr`, `stock`. Categories are peripherals, accessories and audio. IDs are P001–P005; unique IDs and strict nonnegative integer prices/stocks are validated on every read. No description field exists in the approved dataset, so search uses only existing fields. This retains the planning contract rather than adopting the brief's alternative PRD IDs, unit_price fields and wrapper object.
+
+Reports format supplied text without fact-checking it. They retain the planning contract's string calculation entries and fixed filename rather than the brief's proposed calculation objects and title-derived filenames. HTML is escaped, rendering uses native safe Markdown, and no report is written to disk. Limits: title 120 characters, summary 1,000, 1–20 findings, optional lists up to 20 items, each list item up to 500 characters, and 20,000 output characters. Tool JSON output is capped at 100 KB. Task budgets and repetition detection belong to later phases.
+
+In **Tool Development — Development Preview**, choose a tool, inspect its input requirements, enter a JSON object and press **Execute selected tool**. Reports can be previewed and explicitly downloaded. Widget reruns reuse the stored result. No LLM call is needed for manual tool tests.
+
+Example request:
+
+```json
+{"name":"calculator","arguments":{"operation":"multiply","values":[3200,3]},"call_id":"example-1"}
+```
+
+The result has `ok: true`, `data: {"value": 9600}`, `error: null`, the same call ID and actual measured duration. Failed requests have null data and a safe `{code,message}` error. Search reads only the module-relative `data/products.json`; no tool accepts a destination path, runs code, starts a shell, or accesses the network.
+
+Offline tests explicitly arrange search → sum → report and verify LKR 30,500, the LKR 3,200 wireless mouse, LKR 8,500 mechanical keyboard, and 65 stock units. These are test-driven tool sequences, not autonomous behavior. The existing opt-in live suite checks model function requests; Phase 3 production declaration compatibility is tested with a mocked SDK response and the real dispatcher. No Phase 3 live tool protocol run has been claimed.
+
+Next is Phase 4: bounded agent loop, session/conversation state, execution trace and metrics.
 
 ## Planning documents
 
