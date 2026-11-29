@@ -1,10 +1,10 @@
 # MiniMind
 
-MiniMind is a local, educational single-agent AI assistant project. Its planned agent will use Gemini function calling to select approved local tools, observe their results, and show an honest execution trace.
+MiniMind is an educational single-agent AI assistant project. Its Gemini integration preview can send one prompt to the external Gemini API. Later phases will add approved local tools and an execution trace.
 
 ## Current status
 
-Phase 1 establishes the repository, Python environment, theme, and a launchable Streamlit shell. The agent, Gemini connection, calculator, catalog search, report generator, chat, and execution trace are planned features; none are active yet. The shell requires no API key and makes no API request.
+Phase 2 adds validated configuration, a centralized system prompt, a reusable Gemini GenerateContent client, normalized text and structured function requests, safe error handling, and a minimal Streamlit preview. The app starts without credentials and sends no request until a configured user presses **Send to Gemini**. Actual tools, their execution, the agent loop, chat history, and execution trace remain planned. Live Gemini communication has not been verified by the offline suite.
 
 ## Objectives and roadmap
 
@@ -18,16 +18,16 @@ The initial Windows Python 3.13.7 environment resolved `google-genai` 1.75.0, `s
 
 ```text
 MiniMind/
-├── agent/             # Future LLM adapter and agent loop
+├── agent/             # Gemini client, response contracts and system prompt
 ├── tools/             # Future approved local tools
-├── core/              # Future configuration and safeguards
+├── core/              # Validated settings and safe error types
 ├── observability/     # Future trace and metrics
 ├── ui/                # Future interactive interface
 ├── data/              # Future fictional local catalog
-├── tests/             # Phase 1 smoke test
+├── tests/             # Offline tests and opt-in live probes
 ├── docs/              # Five planning documents
 ├── .streamlit/         # Native dark theme
-├── app.py              # Honest Phase 1 application shell
+├── app.py              # Single-request Gemini preview
 ├── .env.example        # Configuration template
 ├── pyproject.toml      # Pytest configuration
 └── requirements.txt    # Python dependencies
@@ -58,18 +58,30 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit. To run the offline smoke test and syntax check:
+Open the local URL printed by Streamlit. To run the offline suite and syntax check:
 
 ```bash
-python -m pytest -q
+python -m pytest -q -m "not integration"
 python -m compileall -q app.py agent tools core observability ui tests
 ```
 
 ## Environment configuration
 
-`.env.example` documents the future Gemini settings and execution limits. For Phase 1, no `.env` file is needed. In Phase 2, copy the template to `.env`, obtain your own Gemini API key, and select a supported model ID. Keep `.env` local and private; never commit credentials. The listed bounds are configuration defaults for future phases and are not active in this shell.
+Copy `.env.example` to `.env` and set your own `GEMINI_API_KEY` and `GEMINI_MODEL` to use the preview. Choose a currently supported model with function calling from [Gemini model documentation](https://ai.google.dev/gemini-api/docs/models); model availability depends on your account. The app shows "configured" before a successful request and "verified" only after one. Keep `.env` local and private; never commit credentials.
 
-User goals sent to Gemini in later phases may leave the local machine and incur provider costs. The planned catalog is fictional. Do not put sensitive information into goals, screenshots, logs, or reports.
+`MAX_ITERATIONS=8`, `MAX_TOOL_CALLS=12`, and `MAX_EXECUTION_SECONDS=90` are validated defaults for a future agent loop, not enforced yet. `REQUEST_TIMEOUT_SECONDS=30` is enforced for each SDK request (converted to milliseconds). SDK HTTP retries are limited to one total attempt. `LOG_LEVEL=INFO` and `APP_ENV=development` are validated or retained for later phases. OS environment variables take precedence over `.env`.
+
+To explicitly run two live, potentially billable integration probes after configuring credentials:
+
+```powershell
+$env:MINIMIND_RUN_LIVE_TESTS = "1"
+python -m pytest -q -m integration
+Remove-Item Env:MINIMIND_RUN_LIVE_TESTS
+```
+
+The second probe declares a test-only calculator and checks whether Gemini requests it; it does not execute the function. Model choice can affect natural tool selection. No specific response text is guaranteed.
+
+Submitted prompts leave the local machine for Gemini and may incur provider costs. Do not put sensitive information into prompts, screenshots, logs, or reports. The planned catalog is fictional. See the official [Gemini API](https://ai.google.dev/gemini-api/docs), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), and [Python SDK](https://googleapis.github.io/python-genai/) documentation. Next is Phase 3: calculator, local catalog search, Markdown report generation, and an allowlisted tool registry.
 
 ## Planning documents
 
