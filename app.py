@@ -10,9 +10,9 @@ from core.exceptions import ConfigurationError, LLMError
 st.set_page_config(page_title="MiniMind", layout="wide")
 st.title("MiniMind")
 st.subheader("Agentic Intelligence Workspace")
-st.caption("Phase 02 — LLM Integration")
+st.caption("Phase 03 — Tool Development")
 st.write("MiniMind is an educational project for a tool-using AI assistant.")
-st.info("LLM Integration — Development Preview. The agent and local tools are not yet implemented.")
+st.info("LLM Integration — Development Preview. The autonomous agent is not yet implemented; local tools can be tested manually below.")
 
 try:
     settings = load_settings()
@@ -67,3 +67,7 @@ if result:
             f"total: {result.usage.total_tokens if result.usage.total_tokens is not None else 'unknown'}"
         )
 st.caption("Submitted prompts are sent to the external Gemini API and may incur usage charges. See README.")
+
+from ui.tool_preview import render_tool_preview
+
+render_tool_preview()
