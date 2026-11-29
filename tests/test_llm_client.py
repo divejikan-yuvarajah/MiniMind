@@ -97,3 +97,10 @@ def test_owned_sdk_uses_millisecond_timeout_and_one_attempt(monkeypatch):
     assert options.retry_options.attempts == 1
     client.close()
     factory.return_value.close.assert_called_once()
+
+
+def test_remaining_deadline_overrides_request_timeout():
+    client, sdk = client_with(response(types.Part(text="Hello")))
+    client.generate("Hi", timeout_seconds=0.25)
+    options = sdk.models.generate_content.call_args.kwargs["config"].http_options
+    assert options.timeout == 250 and options.retry_options.attempts == 1
