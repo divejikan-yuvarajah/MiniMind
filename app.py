@@ -20,11 +20,19 @@ except ConfigurationError as exc:
     st.error(str(exc))
     st.stop()
 
+if st.session_state.get("llm_model") != settings.gemini_model:
+    st.session_state.llm_model = settings.gemini_model
+    st.session_state.llm_verified = False
+    st.session_state.llm_result = None
+    st.session_state.llm_error = None
+
 st.write(f"Configured model: {settings.gemini_model or 'Not selected'}")
 if not settings.is_ready:
     st.warning("Gemini credentials or model missing. Configure GEMINI_API_KEY and GEMINI_MODEL in .env.")
 elif st.session_state.get("llm_verified"):
     st.success("Gemini communication verified in this session.")
+elif st.session_state.get("llm_error"):
+    st.error("Gemini request failed; see the error below.")
 else:
     st.info("Gemini configured; connection not verified yet.")
 
