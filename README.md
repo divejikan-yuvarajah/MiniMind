@@ -4,7 +4,7 @@ MiniMind is an educational single-agent AI assistant project. Its Gemini integra
 
 ## Current status
 
-Phase 3 adds three executable local tools, strict typed inputs, an immutable registry, a dispatcher, and a manual tool preview. The Phase 2 single-request Gemini preview is preserved. The app starts without credentials and sends no Gemini request until a configured user presses **Send to Gemini**. Agent orchestration, conversation memory, and full execution traces remain planned. Offline tests do not verify live model behavior.
+Phase 4 connects the three validated tools and Gemini adapter through a bounded agent orchestrator. It supports model-selected tool requests, observations, complete-turn session memory, real execution events, measured metrics and report artifacts. The earlier single-request and manual tool previews remain available. No Gemini call occurs until a configured user submits a prompt or goal. Offline tests verify the execution logic with scripted provider responses; they do not establish autonomous live model performance.
 
 ## Objectives and roadmap
 
@@ -69,7 +69,7 @@ python -m compileall -q app.py agent tools core observability ui tests
 
 Copy `.env.example` to `.env` and set your own `GEMINI_API_KEY` and `GEMINI_MODEL` to use the preview. Choose a currently supported model with function calling from [Gemini model documentation](https://ai.google.dev/gemini-api/docs/models); model availability depends on your account. The app shows "configured" before a successful request and "verified" only after one. Keep `.env` local and private; never commit credentials.
 
-`MAX_ITERATIONS=8`, `MAX_TOOL_CALLS=12`, and `MAX_EXECUTION_SECONDS=90` are validated defaults for a future agent loop, not enforced yet. `REQUEST_TIMEOUT_SECONDS=30` is enforced for each SDK request (converted to milliseconds). SDK HTTP retries are limited to one total attempt. `LOG_LEVEL=INFO` and `APP_ENV=development` are validated or retained for later phases. OS environment variables take precedence over `.env`.
+`MAX_ITERATIONS=8`, `MAX_TOOL_CALLS=12`, and `MAX_EXECUTION_SECONDS=90` bound each agent run. `REQUEST_TIMEOUT_SECONDS=30` is enforced for each SDK request (converted to milliseconds), reduced to the remaining run budget when needed. SDK HTTP retries are limited to one total attempt. `LOG_LEVEL=INFO` and `APP_ENV=development` are validated or retained for later phases. OS environment variables take precedence over `.env`.
 
 To explicitly run two live, potentially billable integration probes after configuring credentials:
 
@@ -97,7 +97,7 @@ Calculator operands must be finite JSON numbers within ±1e12; booleans and nume
 
 The fictional catalog (version 1.0.0, currency LKR) preserves the planning contract: a JSON array of five records with `id`, `name`, `category`, `price_lkr`, `stock`. Categories are peripherals, accessories and audio. IDs are P001–P005; unique IDs and strict nonnegative integer prices/stocks are validated on every read. No description field exists in the approved dataset, so search uses only existing fields. This retains the planning contract rather than adopting the brief's alternative PRD IDs, unit_price fields and wrapper object.
 
-Reports format supplied text without fact-checking it. They retain the planning contract's string calculation entries and fixed filename rather than the brief's proposed calculation objects and title-derived filenames. HTML is escaped, rendering uses native safe Markdown, and no report is written to disk. Limits: title 120 characters, summary 1,000, 1–20 findings, optional lists up to 20 items, each list item up to 500 characters, and 20,000 output characters. Tool JSON output is capped at 100 KB. Task budgets and repetition detection belong to later phases.
+Reports format supplied text without fact-checking it. They retain the planning contract's string calculation entries and fixed filename rather than the brief's proposed calculation objects and title-derived filenames. HTML is escaped, rendering uses native safe Markdown, and no report is written to disk. Limits: title 120 characters, summary 1,000, 1–20 findings, optional lists up to 20 items, each list item up to 500 characters, and 20,000 output characters. Tool JSON output is capped at 100 KB.
 
 In **Tool Development — Development Preview**, choose a tool, inspect its input requirements, enter a JSON object and press **Execute selected tool**. Reports can be previewed and explicitly downloaded. Widget reruns reuse the stored result. No LLM call is needed for manual tool tests.
 
@@ -111,7 +111,35 @@ The result has `ok: true`, `data: {"value": 9600}`, `error: null`, the same call
 
 Offline tests explicitly arrange search → sum → report and verify LKR 30,500, the LKR 3,200 wireless mouse, LKR 8,500 mechanical keyboard, and 65 stock units. These are test-driven tool sequences, not autonomous behavior. The existing opt-in live suite checks model function requests; Phase 3 production declaration compatibility is tested with a mocked SDK response and the real dispatcher. No Phase 3 live tool protocol run has been claimed.
 
-Next is Phase 4: bounded agent loop, session/conversation state, execution trace and metrics.
+## Phase 4 agent architecture
+
+`AgentOrchestrator.run(goal, session, on_event)` owns the loop:
+
+```text
+Goal + complete session turns → Gemini with three declarations
+  → final text: complete and commit the successful turn
+  → function requests: dispatch in order → structured observations → Gemini again
+```
+
+The original model content, ordered parts, function IDs and opaque signatures are retained unchanged. One `tool` content message returns the entire corresponding result batch, in order. Mixed text/function responses execute functions before considering completion. Structured tool errors can be corrected by the next model turn. SDK automatic execution remains disabled; no extra planning or reflection calls are added.
+
+Every run has fresh counters, a unique ID and a cooperative deadline. Attempts count toward the eight-request limit; all dispatched requests, including validation failures, count toward the twelve-tool limit. A batch larger than the remaining tool budget is rejected before any dispatch. The same canonical name and JSON arguments can execute twice; the third occurrence terminates the run. Deadline checks occur before and after model requests and tools. Synchronous operations cannot be forcibly interrupted, so an in-flight operation can finish after the deadline; no new work begins afterward.
+
+Each `AgentSession` stores at most six complete successful turns, capped at 300 KB serialized provider content, with separate user-facing chat. No disk persistence or shared global history is used. Failed/limited working turns are discarded from continuation; completed observations and artifacts remain in that run result. A new run starts with no artifacts from earlier runs. Up to three report artifacts retain the exact tool-produced Markdown, filename, MIME, size, run/call IDs and observation index. Reports format model-supplied findings and do not independently prove their accuracy.
+
+Trace events record actual requests, dispatches, observations, artifacts and terminal states. They contain ordered sequence numbers, unique event/run IDs, UTC timestamps, monotonic elapsed times, iteration and call references, and bounded sanitized details. Provider thought/signature content is never placed in events. Callback failures terminate explicitly with `OBSERVER_FAILED`. Metrics count model attempts and tool successes/failures and measure total/model/tool duration. Missing token fields remain unknown; `usage_complete=false` identifies incomplete totals. No API cost is estimated.
+
+To try the real agent, configure `.env`, run `python -m streamlit run app.py`, and open **Agent Architecture — Development Preview**. Enter a goal and press **Run agent**. Completed-run trace, metrics, session messages and real report downloads appear afterward. Downloads and widget reruns reuse the stored result. **New agent session** clears agent history and current results.
+
+Example goal: “Retrieve all products, calculate the cost of one unit of each, identify the cheapest and most expensive products, and generate a report citing the local catalog.” This makes real, potentially billable requests only when submitted. To opt into only the new live end-to-end test:
+
+```powershell
+$env:MINIMIND_RUN_LIVE_TESTS = "1"
+python -m pytest -q -m integration tests/test_agent_integration.py
+Remove-Item Env:MINIMIND_RUN_LIVE_TESTS
+```
+
+Phase 4 live verification is pending; deterministic tests use scripted model decisions and real tools. Model behavior, quota, permissions and model availability can affect live runs. No production-readiness or universal prompt-injection immunity is claimed. Next is Phase 5: polish the native interactive workspace and its chat, trace and report controls.
 
 ## Planning documents
 
