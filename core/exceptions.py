@@ -31,3 +31,11 @@ class LLMResponseError(LLMError):
 
 class LLMServiceError(LLMError):
     """The provider could not complete the request."""
+
+
+class ToolError(MiniMindError):
+    """Controlled tool failure with a safe code and message."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code

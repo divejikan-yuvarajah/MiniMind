@@ -1,0 +1,7 @@
+[
+  {"id":"P001","name":"Mechanical keyboard","category":"peripherals","price_lkr":8500,"stock":12},
+  {"id":"P002","name":"Wireless mouse","category":"peripherals","price_lkr":3200,"stock":20},
+  {"id":"P003","name":"USB-C hub","category":"accessories","price_lkr":6500,"stock":8},
+  {"id":"P004","name":"Laptop stand","category":"accessories","price_lkr":4500,"stock":15},
+  {"id":"P005","name":"Headphones","category":"audio","price_lkr":7800,"stock":10}
+]
