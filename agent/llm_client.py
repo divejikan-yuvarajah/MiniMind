@@ -38,6 +38,7 @@ class GeminiLLMClient:
         self,
         contents: str | Sequence[types.Content],
         tools: Sequence[types.Tool | types.FunctionDeclaration] | None = None,
+        timeout_seconds: float | None = None,
     ) -> LLMResponse:
         """Return normalized output and the original selected model content."""
         declarations = None
@@ -47,6 +48,10 @@ class GeminiLLMClient:
                 for tool in tools
             ]
         config = types.GenerateContentConfig(
+            http_options=types.HttpOptions(
+                timeout=max(1, int(min(self.settings.request_timeout_seconds, timeout_seconds if timeout_seconds is not None else self.settings.request_timeout_seconds) * 1000)),
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
             system_instruction=SYSTEM_PROMPT,
             tools=declarations,
             tool_config=types.ToolConfig(
@@ -121,3 +126,16 @@ class GeminiLLMClient:
     def close(self) -> None:
         if self._owns_client:
             self.client.close()
+
+
+def function_response_content(requests, results) -> types.Content:
+    """Return one ordered, complete batch; retain optional provider call IDs."""
+    if len(requests) != len(results):
+        raise ValueError("Incomplete function response batch")
+    return types.Content(role="tool", parts=[
+        types.Part(function_response=types.FunctionResponse(
+            name=request.name, id=request.call_id,
+            response={"ok": result.ok, "data": result.data,
+                      "error": result.error.model_dump() if result.error else None},
+        )) for request, result in zip(requests, results)
+    ])
