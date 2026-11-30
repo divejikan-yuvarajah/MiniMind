@@ -39,6 +39,7 @@ class GeminiLLMClient:
         contents: str | Sequence[types.Content],
         tools: Sequence[types.Tool | types.FunctionDeclaration] | None = None,
         timeout_seconds: float | None = None,
+        max_output_tokens: int | None = None,
     ) -> LLMResponse:
         """Return normalized output and the original selected model content."""
         declarations = None
@@ -48,6 +49,7 @@ class GeminiLLMClient:
                 for tool in tools
             ]
         config = types.GenerateContentConfig(
+            max_output_tokens=max_output_tokens,
             http_options=types.HttpOptions(
                 timeout=max(1, int(min(self.settings.request_timeout_seconds, timeout_seconds if timeout_seconds is not None else self.settings.request_timeout_seconds) * 1000)),
                 retry_options=types.HttpRetryOptions(attempts=1),
@@ -128,14 +130,17 @@ class GeminiLLMClient:
             self.client.close()
 
 
-def function_response_content(requests, results) -> types.Content:
+def function_response_content(requests, results, metadata=None) -> types.Content:
     """Return one ordered, complete batch; retain optional provider call IDs."""
     if len(requests) != len(results):
         raise ValueError("Incomplete function response batch")
     return types.Content(role="tool", parts=[
         types.Part(function_response=types.FunctionResponse(
             name=request.name, id=request.call_id,
-            response={"ok": result.ok, "data": result.data,
-                      "error": result.error.model_dump() if result.error else None},
-        )) for request, result in zip(requests, results)
+            response={"ok": result.ok,
+                      "data": ({key: value for key, value in result.data.items() if key != "markdown"}
+                               if result.ok and request.name == "generate_report" else result.data),
+                      "error": result.error.model_dump() if result.error else None,
+                      **(metadata[index] if metadata else {})},
+        )) for index, (request, result) in enumerate(zip(requests, results))
     ])
