@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from typing import Mapping
+from typing import Literal, Mapping
 
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
@@ -19,6 +19,11 @@ class Settings(BaseModel):
     max_tool_calls: int = Field(default=12, gt=0)
     request_timeout_seconds: int = Field(default=30, gt=0)
     max_execution_seconds: int = Field(default=90, gt=0)
+    max_run_tokens: int = Field(default=16000, gt=0, le=1000000)
+    max_output_tokens: int = Field(default=2048, gt=0, le=8192)
+    max_context_bytes: int = Field(default=64000, gt=0, le=300000)
+    max_repair_rounds: int = Field(default=2, ge=0, le=5)
+    default_agent_mode: Literal["fast", "balanced", "deep"] = "balanced"
     log_level: str = "INFO"
     app_env: str = "development"
 

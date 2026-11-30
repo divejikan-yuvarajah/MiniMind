@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from agent.response_models import FunctionCallRequest
 from core.exceptions import ToolError
 from tools.registry import ToolRegistry
+from tools.knowledge_search import load_catalog
 from tools.schemas import ToolFailure, ToolResult
 
 
@@ -13,7 +14,7 @@ class ToolDispatcher:
     def __init__(self, registry: ToolRegistry | None = None):
         self.registry = registry if registry is not None else ToolRegistry()
 
-    def execute(self, request: FunctionCallRequest) -> ToolResult:
+    def execute(self, request: FunctionCallRequest, *, ledger=None, snapshot=None) -> ToolResult:
         started = perf_counter()
         data = None
         error = None
@@ -22,15 +23,25 @@ class ToolDispatcher:
             if tool is None:
                 raise ToolError("UNKNOWN_TOOL", "Requested tool is not registered.")
             arguments = tool.input_schema.model_validate(request.arguments)
-            data = tool.handler(arguments)
+            if tool.name in {"search_knowledge", "analyze_inventory"} and snapshot is not None:
+                if "catalog" not in snapshot:
+                    snapshot["catalog"] = load_catalog()
+                data = tool.handler(arguments, snapshot["catalog"])
+            elif tool.name == "generate_report" and ledger is not None:
+                data = tool.handler(arguments, ledger)
+            else:
+                data = tool.handler(arguments)
             try:
                 serialized = json.dumps(data, allow_nan=False, ensure_ascii=False)
             except (TypeError, ValueError):
                 raise ToolError("OUTPUT_SERIALIZATION_FAILED", "Tool output is not JSON-compatible.") from None
             if len(serialized.encode("utf-8")) > 100000:
                 raise ToolError("OUTPUT_LIMIT_EXCEEDED", "Tool output exceeds 100 KB.")
-        except ValidationError:
-            error = ToolFailure(code="INVALID_ARGUMENTS", message="Arguments do not match the tool input schema.")
+        except ValidationError as exc:
+            fields = ", ".join(str(item["loc"][0]) for item in exc.errors(include_input=False)[:4]
+                               if item["loc"] and item["loc"][0] in tool.input_schema.model_fields)
+            message = f"Check the tool schema for {fields}." if fields else "Check required fields and operation constraints."
+            error = ToolFailure(code="INVALID_ARGUMENTS", message=message)
         except ToolError as exc:
             error = ToolFailure(code=exc.code, message=str(exc))
         except Exception:

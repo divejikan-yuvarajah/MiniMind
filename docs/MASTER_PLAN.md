@@ -32,6 +32,7 @@ Developer owns API key creation, repository publication and recording. Codex han
 | 2 — LLM integration | 45 | 01:15 | Validated config, provider adapter, tool-call probe and system instructions |
 | 3 — Tools | 75 | 02:30 | Three independently tested tools and registry |
 | 4 — Agent architecture | 90 | 04:00 | Real manual loop, context, trace and metrics; multi-step CLI or test probe |
+| 4.5 — Agent intelligence | Separate enhancement | — | Goal checks, evidence, deterministic inventory analytics, bounded repair and replay |
 | 5 — UI | 75 | 05:15 | Chat and trace, report preview/download, session controls |
 | 6 — Reliability | 60 | 06:15 | Limits, validation, safe failures, privacy checks |
 | 7 — Testing | 60 | 07:15 | Offline suite and live demo results, known issues |

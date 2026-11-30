@@ -113,10 +113,12 @@ Offline tests explicitly arrange search → sum → report and verify LKR 30,500
 
 ## Phase 4 agent architecture
 
+Phase 04.5 extends the workspace with goal contracts, four domain tools, evidence-backed reports, budget optimization, bounded verification repair and replay. See [Agent intelligence](docs/AGENT_INTELLIGENCE.md) for tool examples, execution policies, verification limits and evaluation commands.
+
 `AgentOrchestrator.run(goal, session, on_event)` owns the loop:
 
 ```text
-Goal + complete session turns → Gemini with three declarations
+Goal + selected complete session turns → Gemini with domain declarations
   → final text: complete and commit the successful turn
   → function requests: dispatch in order → structured observations → Gemini again
 ```
@@ -139,7 +141,7 @@ python -m pytest -q -m integration tests/test_agent_integration.py
 Remove-Item Env:MINIMIND_RUN_LIVE_TESTS
 ```
 
-Phase 4 live verification is pending; deterministic tests use scripted model decisions and real tools. Model behavior, quota, permissions and model availability can affect live runs. No production-readiness or universal prompt-injection immunity is claimed. Next is Phase 5: polish the native interactive workspace and its chat, trace and report controls.
+Phase 04.5 live verification is pending. Deterministic tests use scripted model decisions and real tools. Next, Phase 5 will build on the development preview with the chat, evidence, trace, verification and report controls.
 
 ## Planning documents
 
