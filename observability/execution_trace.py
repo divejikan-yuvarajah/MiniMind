@@ -1,17 +1,25 @@
 """Bounded public events, without provider content or hidden reasoning."""
 
 import json
+import math
 import re
 from datetime import datetime, timezone
 from uuid import uuid4
 from pydantic import BaseModel, Field
 
 
-def sanitize(value, secret=""):
+def sanitize(value, secret="", depth=0):
+    if depth > 8:
+        return "[nested details omitted]"
     if isinstance(value, dict):
-        return {str(key)[:100]: ("[redacted]" if any(word in str(key).lower() for word in ("secret", "token", "password", "api_key", "signature")) else sanitize(item, secret)) for key, item in list(value.items())[:30]}
-    if isinstance(value, list):
-        return [sanitize(item, secret) for item in value[:100]]
+        return {sanitize(str(key), secret)[:100]:
+                ("[redacted]" if any(word in str(key).lower() for word in
+                 ("secret", "token", "password", "api_key", "signature")) else sanitize(item, secret, depth + 1))
+                for key, item in list(value.items())[:30]}
+    if isinstance(value, (list, tuple)):
+        return [sanitize(item, secret, depth + 1) for item in value[:100]]
+    if isinstance(value, float) and not math.isfinite(value):
+        return "[non-finite]"
     if isinstance(value, str):
         text = value.replace(secret, "[redacted]") if secret else value
         return re.sub(r"AIza[\w-]+", "[redacted]", text)[:1000]

@@ -50,6 +50,10 @@ Use with MASTER_PLAN, ARCHITECTURE, DESIGN and REQUIREMENTS. Tasks below are not
 ### TASK-10 — Execution trace and metrics (20 min)
 - Depends on 08,09. Add sanitized actual events, ordered run IDs and timestamps, counters and monotonic elapsed time; optional event callback. Track requested versus executed/failed tools and terminal states; no thought content. Tests assert metrics match calls and errors. Accept: trace is real and inspectable; no made-up timing. Commit: `feat: record agent execution events and metrics`.
 
+## Phase 4.5 — Agent intelligence
+
+- Intermediate enhancement after the bounded loop and before Phase 5. See [Agent intelligence](AGENT_INTELLIGENCE.md) for the implemented contracts, policies, evaluation and limits.
+
 ## Phase 5 — UI (75 minutes)
 
 ### TASK-11 — Workspace and chat (40 min)
