@@ -4,6 +4,21 @@ MiniMind is an educational single-agent AI assistant project. Its Gemini integra
 
 ## Current status
 
+Phase 5 makes the Agentic Intelligence Workspace the default application. Start it with `python -m streamlit run app.py` and use the sidebar to move among these pages:
+
+| Page | What you can do |
+|---|---|
+| Workspace | Submit a goal, follow recorded execution stages, read the answer, and inspect the latest run. Example prompts fill the editor and wait for submission. |
+| Tool Laboratory | Run a registered local tool with a structured form or advanced JSON. All arguments go through the existing dispatcher. |
+| Run History | Reopen and compare up to 12 runs from the current browser session. Each run keeps its own result, evidence, metrics, and reports. |
+| Settings | Check the configured model, credential availability, and execution limits or confirm clearing session data. |
+
+The Agent Inspector includes activity, evidence, verification, metrics, artifacts, and replay. Evidence filters operate on recorded data. Goal checks apply only to supported criteria, and narrative claims can remain unverified. Reports preview with a restricted Markdown renderer and download the exact validated artifact. The replay export contains sanitized event metadata and recorded graph relationships. It excludes full conversation and provider payloads.
+
+Navigation, history comparison, report downloads, and replay do not contact Gemini or invoke tools. **Start new conversation** clears provider context and the active conversation while preserving recorded runs. **Clear conversation and run history** removes both after confirmation. Session data is held in memory. Manual tools remain available when Gemini credentials are missing or configuration is invalid.
+
+The shell uses Streamlit 1.67+ native theme, chat, columns and stacked mobile behavior. Run the focused UI checks with `python -m pytest -q tests/test_smoke.py tests/test_ui_components.py`. AppTest verifies interactions with scripted Gemini responses and real tools. Browser and viewport inspection is pending because the local browser control session failed to initialize. Live Gemini verification requires the existing opt-in.
+
 Phase 4 connects the three validated tools and Gemini adapter through a bounded agent orchestrator. It supports model-selected tool requests, observations, complete-turn session memory, real execution events, measured metrics and report artifacts. The earlier single-request and manual tool previews remain available. No Gemini call occurs until a configured user submits a prompt or goal. Offline tests verify the execution logic with scripted provider responses; they do not establish autonomous live model performance.
 
 ## Objectives and roadmap
@@ -131,7 +146,7 @@ Each `AgentSession` stores at most six complete successful turns, capped at 300 
 
 Trace events record actual requests, dispatches, observations, artifacts and terminal states. They contain ordered sequence numbers, unique event/run IDs, UTC timestamps, monotonic elapsed times, iteration and call references, and bounded sanitized details. Provider thought/signature content is never placed in events. Callback failures terminate explicitly with `OBSERVER_FAILED`. Metrics count model attempts and tool successes/failures and measure total/model/tool duration. Missing token fields remain unknown; `usage_complete=false` identifies incomplete totals. No API cost is estimated.
 
-To try the real agent, configure `.env`, run `python -m streamlit run app.py`, and open **Agent Architecture — Development Preview**. Enter a goal and press **Run agent**. Completed-run trace, metrics, session messages and real report downloads appear afterward. Downloads and widget reruns reuse the stored result. **New agent session** clears agent history and current results.
+To try the agent, configure `.env`, run `python -m streamlit run app.py`, and open **Workspace**. Enter a goal and press **Run agent**. Use **Agent Inspector** to inspect the result and **Run History** to reopen earlier runs.
 
 Example goal: “Retrieve all products, calculate the cost of one unit of each, identify the cheapest and most expensive products, and generate a report citing the local catalog.” This makes real, potentially billable requests only when submitted. To opt into only the new live end-to-end test:
 
@@ -141,7 +156,7 @@ python -m pytest -q -m integration tests/test_agent_integration.py
 Remove-Item Env:MINIMIND_RUN_LIVE_TESTS
 ```
 
-Phase 04.5 live verification is pending. Deterministic tests use scripted model decisions and real tools. Next, Phase 5 will build on the development preview with the chat, evidence, trace, verification and report controls.
+Phase 04.5 live verification is pending. Deterministic tests use scripted model decisions and real tools. Phase 6 will harden failure handling, privacy boundaries, and run reliability.
 
 ## Planning documents
 

@@ -56,6 +56,8 @@ Use with MASTER_PLAN, ARCHITECTURE, DESIGN and REQUIREMENTS. Tasks below are not
 
 ## Phase 5 — UI (75 minutes)
 
+TASK-11 and TASK-12 are implemented in the native Streamlit workspace. AppTest covers navigation, submission, stored run inspection, replay, artifacts, and session controls. Visual viewport checks and live Gemini verification remain pending.
+
 ### TASK-11 — Workspace and chat (40 min)
 - Depends on 08–10. Replace scaffold with native Streamlit wide layout; header, chat, trace panel and status/error, configuration readiness checks. Call agent only on a new valid goal. Apply theme, native widgets; keep fallback simple. Tests: AppTest with fake adapter or documented manual check. Accept: chat and real execution trace visible, no secrets, errors handled. Commit: `feat: build interactive agent workspace`.
 
