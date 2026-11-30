@@ -33,6 +33,10 @@ class LLMServiceError(LLMError):
     """The provider could not complete the request."""
 
 
+class LLMContinuationError(LLMServiceError):
+    """Gemini rejected a request carrying tool observations."""
+
+
 class ToolError(MiniMindError):
     """Controlled tool failure with a safe code and message."""
 

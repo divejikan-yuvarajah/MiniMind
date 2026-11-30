@@ -138,7 +138,7 @@ Goal + selected complete session turns → Gemini with domain declarations
   → function requests: dispatch in order → structured observations → Gemini again
 ```
 
-The original model content, ordered parts, function IDs and opaque signatures are retained unchanged. One `tool` content message returns the entire corresponding result batch, in order. Mixed text/function responses execute functions before considering completion. Structured tool errors can be corrected by the next model turn. SDK automatic execution remains disabled; no extra planning or reflection calls are added.
+The original model content, ordered parts, function IDs and opaque signatures are retained unchanged. One `user` content message with typed `functionResponse` parts returns the entire corresponding result batch in order. Mixed text and function responses execute functions first. Structured tool errors can be corrected by the next model turn. SDK automatic execution stays disabled.
 
 Every run has fresh counters, a unique ID and a cooperative deadline. Attempts count toward the eight-request limit; all dispatched requests, including validation failures, count toward the twelve-tool limit. A batch larger than the remaining tool budget is rejected before any dispatch. The same canonical name and JSON arguments can execute twice; the third occurrence terminates the run. Deadline checks occur before and after model requests and tools. Synchronous operations cannot be forcibly interrupted, so an in-flight operation can finish after the deadline; no new work begins afterward.
 

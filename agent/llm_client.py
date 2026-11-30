@@ -12,6 +12,7 @@ from agent.system_prompt import SYSTEM_PROMPT
 from core.config import Settings
 from core.exceptions import (
     LLMAuthenticationError,
+    LLMContinuationError,
     LLMRateLimitError,
     LLMResponseError,
     LLMServiceError,
@@ -76,6 +77,10 @@ class GeminiLLMClient:
                 raise LLMRateLimitError("Gemini rate or quota limit reached; retry later.") from None
             if code in (408, 504):
                 raise LLMTimeoutError("Gemini request timed out.") from None
+            if code == 400 and not isinstance(contents, str) and contents and any(
+                part.function_response is not None for part in (contents[-1].parts or [])
+            ):
+                raise LLMContinuationError("Gemini rejected the tool observations.") from None
             if code in (400, 404):
                 raise LLMServiceError("Gemini rejected the request or configured model; check GEMINI_MODEL.") from None
             raise LLMServiceError("Gemini service request failed.") from None
@@ -134,7 +139,8 @@ def function_response_content(requests, results, metadata=None) -> types.Content
     """Return one ordered, complete batch; retain optional provider call IDs."""
     if len(requests) != len(results):
         raise ValueError("Incomplete function response batch")
-    return types.Content(role="tool", parts=[
+    # GenerateContent uses a client-side user turn with typed functionResponse parts.
+    return types.Content(role="user", parts=[
         types.Part(function_response=types.FunctionResponse(
             name=request.name, id=request.call_id,
             response={"ok": result.ok,
