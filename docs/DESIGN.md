@@ -2,6 +2,16 @@
 
 **Version:** 1.0 | **Direction:** Agentic Intelligence Workspace
 
+## Phase 5 implementation
+
+The shell displays MiniMind branding, page navigation, execution mode, configuration state, and recent runs in the sidebar. The Workspace uses native Streamlit columns with a 65:35 split between conversation and the Agent Inspector. Native columns and widgets handle narrow layouts. Browser verification at the target widths is pending.
+
+The palette uses a #101010 canvas, #191919 sidebar, #232323 elevated sidebar surface, #303030 borders, and #FF3B10 primary actions. Native semantic colors indicate success, warnings, errors, evidence, and information. Widget borders and 10px radius are configured in Streamlit. System fonts and native focus behavior keep the app independent of external font and script assets.
+
+The Inspector reads one stored run and presents activity, evidence filters, verification checks, duration and usage, report downloads and recorded replay. The graph renders up to 24 nodes from actual evidence links and includes a tabular fallback. Product tables come from validated inventory observations. The compact settings panel shows effective application limits and allows a mode choice. It does not edit configuration files.
+
+Session history retains 12 runs. Starting a conversation clears the active context. Explicit history deletion requires confirmation. Artifact previews neutralize resource embeds, preserve the original bytes for download, and validate the artifact's run, basename, MIME, and byte count. Browser telemetry is disabled in local configuration.
+
 ## 1. Design purpose
 
 Make the difference between a chatbot and a tool-using agent visible. The interface prioritizes user goals, verified results, tool inputs/outputs and the action-observation cycle over decoration. A developer should be able to understand what the application actually executed without needing to read terminal logs. Do not expose private chain-of-thought, provider thought signatures or raw credentials.

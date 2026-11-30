@@ -26,6 +26,10 @@ def test_sdk_serializes_the_complete_enhanced_tool_batch(monkeypatch):
                                   "args": {"operation": "sum", "values": [1, 2]}}},
             ]
         else:
+            if bodies[-1]["contents"][-1]["role"] != "user":
+                return httpx.Response(400, json={
+                    "error": {"code": 400, "message": "Invalid content role", "status": "INVALID_ARGUMENT"}
+                })
             parts = [{"text": "The calculations are complete."}]
         return httpx.Response(200, json={"candidates": [
             {"content": {"role": "model", "parts": parts}, "finishReason": "STOP"}
@@ -44,6 +48,7 @@ def test_sdk_serializes_the_complete_enhanced_tool_batch(monkeypatch):
     assert {item["name"] for item in declarations} >= {"analyze_inventory", "propose_goal_contract"}
     assert bodies[0]["generationConfig"]["maxOutputTokens"] == settings.max_output_tokens
     _, native, observations = bodies[1]["contents"]
+    assert observations["role"] == "user"
     assert native["parts"][0]["thoughtSignature"] == "b3BhcXVl"
     responses = [part["functionResponse"] for part in observations["parts"]]
     assert [item["id"] for item in responses] == ["inventory-1", "math-1"]

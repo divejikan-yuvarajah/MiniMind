@@ -5,3 +5,18 @@ backgroundColor = "#101010"
 secondaryBackgroundColor = "#191919"
 textColor = "#F5F5F5"
 font = "sans serif"
+borderColor = "#303030"
+showWidgetBorder = true
+baseRadius = "0.625rem"
+greenColor = "#22C55E"
+orangeColor = "#F59E0B"
+redColor = "#EF4444"
+violetColor = "#8B5CF6"
+blueColor = "#3B82F6"
+
+[theme.sidebar]
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#232323"
+
+[browser]
+gatherUsageStats = false

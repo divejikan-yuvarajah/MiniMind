@@ -104,3 +104,15 @@ def test_remaining_deadline_overrides_request_timeout():
     client.generate("Hi", timeout_seconds=0.25)
     options = sdk.models.generate_content.call_args.kwargs["config"].http_options
     assert options.timeout == 250 and options.retry_options.attempts == 1
+
+
+def test_rejected_observations_have_a_safe_continuation_error():
+    from core.exceptions import LLMContinuationError
+
+    client, sdk = client_with(None)
+    sdk.models.generate_content.side_effect = errors.ClientError(400, "private provider detail")
+    observations = types.Content(role="user", parts=[
+        types.Part(function_response=types.FunctionResponse(name="calculator", response={"value": 3}))
+    ])
+    with pytest.raises(LLMContinuationError, match="^Gemini rejected the tool observations\\.$"):
+        client.generate([observations])

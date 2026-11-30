@@ -13,7 +13,7 @@ from agent.goal import PLAN_NAME, GoalContract, ProposedPlan, plan_declaration, 
 from agent.llm_client import function_response_content
 from agent.system_prompt import SYSTEM_PROMPT
 from agent.state import AgentRunResult, AgentSession, GeneratedArtifact
-from core.exceptions import ConfigurationError, LLMError
+from core.exceptions import ConfigurationError, LLMContinuationError, LLMError
 from observability.execution_trace import ExecutionEvent, bounded_data, sanitize
 from observability.metrics import AgentMetrics
 from tools.dispatcher import ToolDispatcher
@@ -262,6 +262,8 @@ class AgentOrchestrator:
         except (ConfigurationError, LLMError) as exc:
             code, end_status = type(exc).__name__, "FAILED"
             reason = "Task incomplete: configuration or Gemini request failed. Check configuration, connectivity and quota."
+            if isinstance(exc, LLMContinuationError):
+                reason = "Task incomplete: Gemini rejected the tool observations. Check the recorded activity before retrying."
             metrics.usage_complete = False
             metrics.input_tokens = metrics.output_tokens = metrics.total_tokens = None
         except Exception:
